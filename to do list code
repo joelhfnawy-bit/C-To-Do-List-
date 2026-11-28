@@ -1,0 +1,208 @@
+
+#include <iostream>
+#include <vector>
+#include <fstream>
+#include <algorithm>
+#include <iomanip>
+using namespace std;
+
+struct Task {
+    int id;
+    string title;
+    string priority;
+    bool completed;
+};
+
+vector<Task> tasks;
+int nextID = 1;
+
+void saveTasks() {
+    ofstream file("tasks.txt");
+    for (const auto& t : tasks) {
+        file << t.id << "|" << t.title << "|"
+             << t.priority << "|" << t.completed << "\n";
+    }
+}
+
+void loadTasks() {
+    ifstream file("tasks.txt");
+    Task t;
+    char separator;
+
+    while (file >> t.id >> separator) {
+        getline(file, t.title, '|');
+        getline(file, t.priority, '|');
+        file >> t.completed;
+        tasks.push_back(t);
+        nextID = max(nextID, t.id + 1);
+    }
+}
+
+void addTask() {
+    Task t;
+    t.id = nextID++;
+
+    cout << "Enter task title: ";
+    cin.ignore();
+    getline(cin, t.title);
+
+    cout << "Priority (High / Medium / Low): ";
+    cin >> t.priority;
+
+    t.completed = false;
+    tasks.push_back(t);
+    saveTasks();
+
+    cout << "\nTask added successfully!\n";
+}
+
+void showTasks() {
+    if (tasks.empty()) {
+        cout << "\nNo tasks found.\n";
+        return;
+    }
+
+    cout << "\n========== YOUR TASKS ==========\n";
+
+    for (const auto& t : tasks) {
+        cout << "\nID: " << t.id
+             << "\nTitle: " << t.title
+             << "\nPriority: " << t.priority
+             << "\nStatus: " << (t.completed ? "Completed" : "Pending")
+             << "\n-------------------------------\n";
+    }
+}
+
+void completeTask() {
+    int id;
+    cout << "Enter task ID: ";
+    cin >> id;
+
+    for (auto& t : tasks) {
+        if (t.id == id) {
+            t.completed = true;
+            saveTasks();
+            cout << "Task completed successfully!\n";
+            return;
+        }
+    }
+
+    cout << "Task not found!\n";
+}
+
+void deleteTask() {
+    int id;
+    cout << "Enter task ID: ";
+    cin >> id;
+
+    auto it = remove_if(tasks.begin(), tasks.end(),
+        [id](const Task& t) {
+            return t.id == id;
+        });
+
+    if (it != tasks.end()) {
+        tasks.erase(it, tasks.end());
+        saveTasks();
+        cout << "Task deleted successfully!\n";
+    } else {
+        cout << "Task not found!\n";
+    }
+}
+
+void searchTask() {
+    string keyword;
+    cout << "Enter task name: ";
+    cin.ignore();
+    getline(cin, keyword);
+
+    bool found = false;
+
+    for (const auto& t : tasks) {
+        if (t.title.find(keyword) != string::npos) {
+            cout << "\n[" << t.id << "] "
+                 << t.title << " - "
+                 << (t.completed ? "Done" : "Pending") << "\n";
+            found = true;
+        }
+    }
+
+    if (!found)
+        cout << "No matching tasks found.\n";
+}
+
+void showStatistics() {
+    int completed = 0;
+
+    for (const auto& t : tasks)
+        if (t.completed) completed++;
+
+    int total = tasks.size();
+    double percentage = total == 0 ? 0 : (completed * 100.0 / total);
+
+    cout << "\n========== STATISTICS ==========\n";
+    cout << "Total Tasks: " << total << "\n";
+    cout << "Completed: " << completed << "\n";
+    cout << "Pending: " << total - completed << "\n";
+    cout << "Progress: " << fixed << setprecision(1)
+         << percentage << "%\n";
+}
+
+void sortTasks() {
+    sort(tasks.begin(), tasks.end(),
+        [](const Task& a, const Task& b) {
+            auto rank = [](string p) {
+                if (p == "High") return 1;
+                if (p == "Medium") return 2;
+                return 3;
+            };
+            return rank(a.priority) < rank(b.priority);
+        });
+
+    saveTasks();
+    cout << "Tasks sorted by priority!\n";
+}
+
+int main() {
+    loadTasks();
+
+    int choice;
+
+    do {
+        cout << "\n========== SMART TODO LIST ==========\n";
+        cout << "1. Add Task\n";
+        cout << "2. Show Tasks\n";
+        cout << "3. Complete Task\n";
+        cout << "4. Delete Task\n";
+        cout << "5. Search Task\n";
+        cout << "6. Show Statistics\n";
+        cout << "7. Sort by Priority\n";
+        cout << "0. Exit\n";
+        cout << "Choose an option: ";
+
+        if (!(cin >> choice)) {
+            cin.clear();
+            cin.ignore(10000, '\n');
+            cout << "Invalid input!\n";
+            continue;
+        }
+
+        switch (choice) {
+            case 1: addTask(); break;
+            case 2: showTasks(); break;
+            case 3: completeTask(); break;
+            case 4: deleteTask(); break;
+            case 5: searchTask(); break;
+            case 6: showStatistics(); break;
+            case 7: sortTasks(); break;
+            case 0:
+                saveTasks();
+                cout << "Goodbye! Stay productive.\n";
+                break;
+            default:
+                cout << "Invalid choice!\n";
+        }
+
+    } while (choice != 0);
+
+    return 0;
+}
